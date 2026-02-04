@@ -6,6 +6,8 @@
 //
 
 #include "obj_drawable.hpp"
+
+#include <iostream>
 #include <opencv2/imgproc.hpp>
 
 using namespace cv;
@@ -14,6 +16,7 @@ using namespace std;
 namespace ui {
 
 void Base::tickAndDraw(cv::Mat &img, float dt) {
+  std::cout << "[Base::tickAndDraw] begin" << std::endl;
   if (autoRemoveTime_ > 0) {
     autoRemoveTime_ = MAX(0, autoRemoveTime_ - dt);
     if (autoRemoveTime_ == 0) {
@@ -21,19 +24,21 @@ void Base::tickAndDraw(cv::Mat &img, float dt) {
     }
   }
   if (needToBeRemoved_) {
+    std::cout << "[Base::tickAndDraw] needToBeRemoved=true, exit" << std::endl;
     return;
   }
-  
-  
   // tick
   for (int i = ((int)animators.size())-1; i >= 0; i--) {
+    std::cout << "[Base::tickAndDraw] tick animator " << i << std::endl;
     animators[i].tick(dt);
     if (animators[i].isFinished()) {
+      std::cout << "[Base::tickAndDraw] erasing animator " << i << std::endl;
       animators.erase(animators.begin() + i);
     }
   }
-  
+  std::cout << "[Base::tickAndDraw] drawOn" << std::endl;
   drawOn(img);
+  std::cout << "[Base::tickAndDraw] end" << std::endl;
 }
 
 void Base::setAutoRemoveAfter(float time) {
@@ -140,9 +145,11 @@ void Text::drawOn(cv::Mat &img) const {
   if (text.empty()) {
     return;
   }
-  
+  if (img.empty()) {
+    std::cout << "[Text::drawOn] img is empty, skipping" << std::endl;
+    return;
+  }
   cv::Size textSize = cv::getTextSize(text, FONT_HERSHEY_DUPLEX, scale, thikness, 0);
-  
   int expand = scale * 4;
   Rect r(0, 0, textSize.width+expand*2, textSize.height+expand*2);
   r.width += margin.left + margin.right;
@@ -150,15 +157,16 @@ void Text::drawOn(cv::Mat &img) const {
   r.x = pos.x - anchor.x * r.width;
   r.y = pos.y - anchor.y * r.height;
   r.width *= textFill;
-  
   Point2f drawPoint = Point2f(r.x + expand + margin.left, r.br().y - expand - margin.bot);
   Rect rCliped = r & Rect({}, img.size());
-  
+  if (rCliped.width <= 0 || rCliped.height <= 0) {
+    std::cout << "[Text::drawOn] rCliped is empty, skipping" << std::endl;
+    return;
+  }
   float alpha = backgroundColor.a;
   if (alpha > 0) {
     addWeighted(img(rCliped), 1-alpha, backgroundColor.scalar(), alpha, 0, img(rCliped));
   }
-  
   Mat snapshot = textColor.a < 1 ? img(rCliped).clone() : Mat();
   string drawText = text;
   if (textFill < 1) {
@@ -174,7 +182,6 @@ void Text::drawOn(cv::Mat &img) const {
     }
   }
   putText(img, drawText, drawPoint, FONT_HERSHEY_DUPLEX, scale, textColor.scalar(), thikness, antialiasing ? LINE_AA : LINE_8);
-  
   // border with alpha
   if (!snapshot.empty()) {
     float alpha = textColor.a;

@@ -1,0 +1,3 @@
+/workspaces/OpenCV_Animations/build/CMakeFiles/OpenCV_Anim.dir
+/workspaces/OpenCV_Animations/build/CMakeFiles/edit_cache.dir
+/workspaces/OpenCV_Animations/build/CMakeFiles/rebuild_cache.dir

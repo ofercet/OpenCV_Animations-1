@@ -16,44 +16,49 @@ using namespace cv;
 using namespace ui;
 
 void addDetection(ui::Canvas &canvas) {
+  std::cout << "[addDetection] begin" << std::endl;
   Rect2f detRect(100, 300, 300, 90);
   Color detColor(0.03, 0.78, 0.94);
   Color candColor(0.83, 0.03, 0.73);
   shared_ptr<Rectangle> uiRect = make_shared<Rectangle>();
+  std::cout << "[addDetection] creating Rectangle" << std::endl;
   uiRect->rect = detRect;
   uiRect->borderColor = candColor;
   uiRect->borderWidth = 3;
   uiRect->borderOutside = 0;
+  std::cout << "[addDetection] adding animators to Rectangle" << std::endl;
   uiRect->emplaceAnimator(&uiRect->cornerStrokePercent, 0.3f, 10)
   .setFrom(0.f)
   .setName("stroke_start")
   .setCurve(Bezier::easeInOut());
-  
   uiRect->emplaceAnimator(&uiRect->cornerStrokePercent, 1.0f, 20).setDelay(80).setName("stroke_end").setCurve(Bezier::easeInOut());
   uiRect->emplaceAnimator(&uiRect->borderColor, detColor, 20).setDelay(80).setName("color");
-  
   uiRect->emplaceAnimator(&uiRect->borderColor, detColor.alpha(0), 20).setDelay(150).setName("fade_out");
   uiRect->setAutoRemoveAfter(150+20);
   
+  std::cout << "[addDetection] creating Text" << std::endl;
   shared_ptr<Text> uiText = make_shared<Text>();
   uiText->text = "Abandoned Object";
   uiText->backgroundColor = candColor;
   uiText->textColor = Color::white();
   uiText->pos = uiRect->rect.tl();
   uiText->textFill = 0;
+  std::cout << "[addDetection] adding animators to Text" << std::endl;
   uiText->emplaceAnimator(&uiText->backgroundColor, detColor, 20).setName("color").setDelay(80);
   uiText->emplaceAnimator(&uiText->textFill, 1.0f, 20).setName("text fill").setDelay(80);
   uiText->emplaceAnimator(&uiText->textColor, uiText->textColor.alpha(0), 20).setDelay(150).setName("fade_out_text");
   
+  std::cout << "[addDetection] adding objects to canvas" << std::endl;
   canvas.objects["rect_2"] = uiRect;
   canvas.objects["text_2"] = uiText;
+  std::cout << "[addDetection] end" << std::endl;
 }
 
 int main(int argc, const char * argv[]) {
   // insert code here...
   std::cout << "Hello, World!\n";
   
-  VideoCapture cap("/Users/alex/Desktop/VID_20170101_014346_0050.MP4");
+  VideoCapture cap("/workspaces/OpenCV_Animations/dummy.avi"); // Use AVI format for dummy video
   Mat frame;
   shared_ptr<Rectangle> uiRect = make_shared<Rectangle>();
   uiRect->borderColor = Color::red();
@@ -90,8 +95,14 @@ int main(int argc, const char * argv[]) {
 //      int fourcc = cv::VideoWriter::fourcc('a', 'v', 'c', '1');
 //      writer.open(savePath, fourcc, 30, frame.size());
 //    }
+    std::cout << "Processing frame " << frameIdx << std::endl;
+    if (frame.empty()) {
+        std::cout << "Warning: empty frame encountered at index " << frameIdx << ", skipping.\n";
+        continue;
+    }
     frameIdx++;
     if (frameIdx == 120) {
+      std::cout << "addDetection called at frame " << frameIdx << " (frame not empty)" << std::endl;
       addDetection(canvas);
     }
     canvas.tickAndDraw(frame);
@@ -108,5 +119,7 @@ int main(int argc, const char * argv[]) {
   }
   
   writer.release();
+  std::cout << "Video ended. Exiting cleanly.\n";
+  // Do not use 'frame' after this point
   return 0;
 }
